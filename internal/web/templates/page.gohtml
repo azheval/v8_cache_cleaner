@@ -1,0 +1,541 @@
+{{define "page"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Title}}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eaf6ff;
+      --panel: rgba(255,255,255,0.88);
+      --line: #bfdcf2;
+      --ink: #16324a;
+      --muted: #58748b;
+      --accent: #1b84d6;
+      --accent-strong: #0f68ac;
+      --warn: #c9553d;
+      --shadow: 0 18px 44px rgba(31, 103, 160, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(27,132,214,0.2), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(120,198,255,0.24), transparent 26%),
+        linear-gradient(140deg, #dff1ff, #f5fbff 46%, #d8efff);
+    }
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 32px auto;
+      display: grid;
+      gap: 20px;
+    }
+    .hero, .panel, .topbar {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(191,220,242,0.85);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+    .topbar {
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: grid;
+      gap: 4px;
+    }
+    .brand strong {
+      font-size: 1.2rem;
+    }
+    .nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      text-decoration: none;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: rgba(255,255,255,0.48);
+    }
+    .nav a.active {
+      color: white;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .hero {
+      padding: 28px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+    .hero p, .meta, .muted {
+      color: var(--muted);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .badge {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.75);
+      border: 1px solid var(--line);
+    }
+    .panel {
+      padding: 22px;
+    }
+    .panel h2 {
+      margin-top: 0;
+      margin-bottom: 14px;
+      font-size: 1.35rem;
+    }
+    .toolbar {
+      margin-bottom: 16px;
+    }
+    .search {
+      width: min(100%, 440px);
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.82);
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .search:focus {
+      border-color: rgba(27,132,214,0.55);
+      box-shadow: 0 0 0 4px rgba(27,132,214,0.12);
+    }
+    .alert {
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    .alert.ok {
+      background: rgba(27,132,214,0.12);
+      border: 1px solid rgba(27,132,214,0.22);
+    }
+    .alert.warn {
+      background: rgba(201,85,61,0.12);
+      border: 1px solid rgba(201,85,61,0.2);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .card-link {
+      display: grid;
+      gap: 10px;
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.72);
+    }
+    .card-link:hover {
+      border-color: rgba(27,132,214,0.45);
+      transform: translateY(-1px);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 14px 10px;
+      border-top: 1px solid rgba(191,220,242,0.85);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      border-top: none;
+      padding-top: 0;
+    }
+    th.sortable {
+      user-select: none;
+      cursor: pointer;
+    }
+    th.sortable:hover {
+      color: var(--ink);
+    }
+    th.sortable::after {
+      content: " ⇅";
+      font-size: 0.85em;
+      opacity: 0.65;
+    }
+    th.sortable[data-sort-direction="asc"]::after {
+      content: " ↑";
+      opacity: 1;
+    }
+    th.sortable[data-sort-direction="desc"]::after {
+      content: " ↓";
+      opacity: 1;
+    }
+    .stack {
+      display: grid;
+      gap: 10px;
+    }
+    .path-card {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.72);
+    }
+    code {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      word-break: break-all;
+      font-size: 0.92rem;
+    }
+    form { margin: 0; }
+    .button {
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .button:hover {
+      background: var(--accent-strong);
+    }
+    .button.danger {
+      background: var(--warn);
+    }
+    .button.danger:hover {
+      background: #aa402c;
+    }
+    .empty {
+      padding: 16px;
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.55);
+    }
+    ul.meta-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+    @media (max-width: 900px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      tr {
+        padding: 14px 0;
+        border-top: 1px solid rgba(191,220,242,0.85);
+      }
+      td {
+        border: none;
+        padding: 8px 0;
+      }
+      td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong>v8_cache_cleaner</strong>
+        <span class="meta">Browse, search, sort, and clear 1C cache data</span>
+      </div>
+      <nav class="nav">
+        <a href="/" {{if eq .CurrentPage "dashboard"}}class="active"{{end}}>Overview</a>
+        <a href="/infobases" {{if eq .CurrentPage "infobases"}}class="active"{{end}}>Registered Infobases</a>
+        <a href="/orphans" {{if eq .CurrentPage "orphans"}}class="active"{{end}}>Orphaned Cache</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h1>{{.PageTitle}}</h1>
+      <p>This service shows registered 1C:Enterprise 8 infobases, finds their local cache folders, and highlights cache directories that no longer belong to any registered infobase.</p>
+      <div class="hero-grid">
+        <div class="badge">
+          <strong>Infobases File</strong><br>
+          <span class="meta"><code>{{.ConfigPath}}</code></span>
+        </div>
+        <div class="badge">
+          <strong>Infobases Found</strong><br>
+          <span class="meta">{{len .Infobases}}</span>
+        </div>
+        <div class="badge">
+          <strong>Orphaned Cache</strong><br>
+          <span class="meta">{{len .OrphanCaches}}</span>
+        </div>
+        <div class="badge">
+          <strong>Total Cache Size</strong><br>
+          <span class="meta">{{.TotalSize}}</span>
+        </div>
+      </div>
+    </section>
+
+    {{if .Message}}
+      <div class="alert ok">{{.Message}}</div>
+    {{end}}
+
+    {{range .Errors}}
+      <div class="alert warn">{{.}}</div>
+    {{end}}
+
+    <section class="panel">
+      <h2>Discovery Paths</h2>
+      <ul class="meta-list">
+        <li>Registered infobases list: <code>{{.ConfigPath}}</code></li>
+        {{range .CacheRoots}}
+          <li>Cache root: <code>{{.}}</code></li>
+        {{end}}
+      </ul>
+    </section>
+
+    {{if eq .CurrentPage "dashboard"}}
+      <section class="panel">
+        <h2>Sections</h2>
+        <div class="cards">
+          <a class="card-link" href="/infobases">
+            <strong>Registered Infobases</strong>
+            <span class="meta">Total: {{len .Infobases}}</span>
+            <span class="meta">Open the full list, search by name or path, and sort by cache size.</span>
+          </a>
+          <a class="card-link" href="/orphans">
+            <strong>Orphaned Cache</strong>
+            <span class="meta">Total: {{len .OrphanCaches}}</span>
+            <span class="meta">Review cache folders without a registered infobase and delete them when needed.</span>
+          </a>
+        </div>
+      </section>
+    {{end}}
+
+    {{if eq .CurrentPage "infobases"}}
+      <section class="panel">
+        <h2>Registered Infobases</h2>
+        <div class="toolbar">
+          <input class="search" type="search" data-filter-input="infobases" placeholder="Search by name, path, connection, ID..." autocomplete="off">
+        </div>
+        {{if .Infobases}}
+          <table data-filter-table="infobases">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort-key="name" data-sort-type="text">Infobase</th>
+                <th class="sortable" data-sort-key="id" data-sort-type="text">ID</th>
+                <th class="sortable" data-sort-key="connect" data-sort-type="text">Connection</th>
+                <th class="sortable" data-sort-key="size" data-sort-type="number">Cache Size</th>
+                <th>Cache</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .Infobases}}
+                <tr data-filter-row data-search="{{.SearchText}}" data-sort-name="{{.Name}}" data-sort-id="{{.ID}}" data-sort-connect="{{.Connect}}" data-sort-size="{{.SizeBytes}}">
+                  <td data-label="Infobase">
+                    <strong>{{.Name}}</strong>
+                    {{if .Description}}<div class="muted">{{.Description}}</div>{{end}}
+                    {{if .Folder}}<div class="muted">Folder: {{.Folder}}</div>{{end}}
+                  </td>
+                  <td data-label="ID"><code>{{.ID}}</code></td>
+                  <td data-label="Connection"><code>{{.Connect}}</code></td>
+                  <td data-label="Cache Size">{{.SizeText}}</td>
+                  <td data-label="Cache">
+                    {{if .CachePaths}}
+                      <div class="stack">
+                        {{range .CachePaths}}
+                          <div class="path-card">
+                            <div><code>{{.Path}}</code></div>
+                            <div class="muted">Size: {{.SizeText}}</div>
+                            <div class="muted">Updated: {{.DisplayTime}}</div>
+                            <form method="post" action="/delete">
+                              <input type="hidden" name="path" value="{{.Path}}">
+                              <input type="hidden" name="return_to" value="/infobases">
+                              <button class="button danger" type="submit">Clear Cache</button>
+                            </form>
+                          </div>
+                        {{end}}
+                      </div>
+                    {{else}}
+                      <div class="empty">
+                        No cache found.
+                        {{if .Candidates}}
+                          <div class="muted">Expected paths:</div>
+                          {{range .Candidates}}<div><code>{{.}}</code></div>{{end}}
+                        {{end}}
+                      </div>
+                    {{end}}
+                  </td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+          <div class="empty" data-empty-state="infobases" hidden>No results match this search.</div>
+        {{else}}
+          <div class="empty">No registered infobases found.</div>
+        {{end}}
+      </section>
+    {{end}}
+
+    {{if eq .CurrentPage "orphans"}}
+      <section class="panel">
+        <h2>Orphaned Cache</h2>
+        <div class="toolbar">
+          <input class="search" type="search" data-filter-input="orphans" placeholder="Search by directory ID, path, date..." autocomplete="off">
+        </div>
+        {{if .OrphanCaches}}
+          <table data-filter-table="orphans">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort-key="id" data-sort-type="text">Directory ID</th>
+                <th class="sortable" data-sort-key="path" data-sort-type="text">Path</th>
+                <th class="sortable" data-sort-key="size" data-sort-type="number">Size</th>
+                <th class="sortable" data-sort-key="updated" data-sort-type="number">Updated</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .OrphanCaches}}
+                <tr data-filter-row data-search="{{.SearchText}}" data-sort-id="{{.ID}}" data-sort-path="{{.Path}}" data-sort-size="{{.SizeBytes}}" data-sort-updated="{{.UpdatedAt.Unix}}">
+                  <td data-label="Directory ID"><code>{{.ID}}</code></td>
+                  <td data-label="Path"><code>{{.Path}}</code></td>
+                  <td data-label="Size">{{.SizeText}}</td>
+                  <td data-label="Updated">{{.DisplayTime}}</td>
+                  <td data-label="Action">
+                    <form method="post" action="/delete">
+                      <input type="hidden" name="path" value="{{.Path}}">
+                      <input type="hidden" name="return_to" value="/orphans">
+                      <button class="button danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+          <div class="empty" data-empty-state="orphans" hidden>No results match this search.</div>
+        {{else}}
+          <div class="empty">No orphaned cache found.</div>
+        {{end}}
+      </section>
+    {{end}}
+  </main>
+  <script>
+    (() => {
+      const setups = [
+        { key: "infobases" },
+        { key: "orphans" }
+      ];
+
+      for (const { key } of setups) {
+        const input = document.querySelector('[data-filter-input="' + key + '"]');
+        const table = document.querySelector('[data-filter-table="' + key + '"]');
+        const empty = document.querySelector('[data-empty-state="' + key + '"]');
+        if (!input || !table || !empty) {
+          continue;
+        }
+
+        const tbody = table.tBodies[0];
+        const rows = Array.from(table.querySelectorAll("[data-filter-row]"));
+        const headers = Array.from(table.querySelectorAll("th.sortable"));
+        let sortState = null;
+
+        const compareValues = (left, right, type) => {
+          if (type === "number") {
+            return Number(left || 0) - Number(right || 0);
+          }
+          return String(left || "").localeCompare(String(right || ""), "en", { sensitivity: "base" });
+        };
+
+        const renderRows = () => {
+          let visibleCount = 0;
+          const query = input.value.trim().toLowerCase();
+          const sortedRows = rows.slice();
+
+          if (sortState) {
+            sortedRows.sort((left, right) => {
+              const field = "sort" + sortState.key.charAt(0).toUpperCase() + sortState.key.slice(1);
+              const leftValue = left.dataset[field];
+              const rightValue = right.dataset[field];
+              const result = compareValues(leftValue, rightValue, sortState.type);
+              if (result !== 0) {
+                return sortState.direction === "asc" ? result : -result;
+              }
+              return rows.indexOf(left) - rows.indexOf(right);
+            });
+          }
+
+          for (const row of sortedRows) {
+            const haystack = row.dataset.search || "";
+            const visible = query === "" || haystack.includes(query);
+            row.hidden = !visible;
+            if (visible) {
+              visibleCount++;
+            }
+            tbody.appendChild(row);
+          }
+
+          table.hidden = visibleCount === 0;
+          empty.hidden = visibleCount !== 0;
+        };
+
+        const applyFilter = () => {
+          renderRows();
+        };
+
+        for (const header of headers) {
+          header.addEventListener("click", () => {
+            const nextDirection =
+              sortState && sortState.key === header.dataset.sortKey && sortState.direction === "asc"
+                ? "desc"
+                : "asc";
+
+            sortState = {
+              key: header.dataset.sortKey,
+              type: header.dataset.sortType || "text",
+              direction: nextDirection
+            };
+
+            for (const item of headers) {
+              if (item === header) {
+                item.dataset.sortDirection = nextDirection;
+              } else {
+                delete item.dataset.sortDirection;
+              }
+            }
+
+            renderRows();
+          });
+        }
+
+        input.addEventListener("input", applyFilter);
+        applyFilter();
+      }
+    })();
+  </script>
+</body>
+</html>
+{{end}}
